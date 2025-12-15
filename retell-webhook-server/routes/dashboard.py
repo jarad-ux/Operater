@@ -168,6 +168,21 @@ def call_detail(call_id):
     return render_template('call_detail.html', call=call)
 
 
+@dashboard_bp.route('/automations')
+def automations():
+    """Automations page with Zapier MCP embed."""
+    return render_template('automations.html')
+
+
+@dashboard_bp.route('/api/calls/<call_id>')
+def api_call_detail(call_id):
+    """JSON API for single call data (for automation context)."""
+    call = CallLog.query.filter_by(call_id=call_id).first()
+    if not call:
+        return jsonify({'error': 'Call not found'}), 404
+    return jsonify(call.to_dict())
+
+
 @dashboard_bp.route('/api/calls')
 def api_calls():
     """JSON API for call data (for AJAX requests)."""

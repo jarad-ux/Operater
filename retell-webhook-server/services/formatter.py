@@ -247,15 +247,28 @@ class CallDataFormatter:
 
         return f"[{division}] {direction} Call - {from_number} - {sentiment}"
 
-    def generate_plain_text_email(self) -> str:
+    def generate_plain_text_email(self, app_url: str = None) -> str:
         """Generate plain text email body."""
+        from config import Config
+
         emoji_success = "Yes" if self.get_call_successful() else "No"
         emoji_escalation = "Yes" if self.get_escalation_required() else "No"
+
+        # Generate dashboard links
+        base_url = app_url or Config.APP_URL
+        call_id = self.get_call_id()
+        view_call_url = f"{base_url}/calls/{call_id}"
+        automation_url = f"{base_url}/automations?call_id={call_id}"
 
         return f"""
 ================================================================================
                            GO ECO CALL REPORT
 ================================================================================
+
+QUICK LINKS
+--------------------------------------------------------------------------------
+View Call Details: {view_call_url}
+Run Automation:    {automation_url}
 
 CALL DETAILS
 --------------------------------------------------------------------------------
@@ -298,8 +311,10 @@ FULL TRANSCRIPT
 ================================================================================
 """
 
-    def generate_html_email(self) -> str:
+    def generate_html_email(self, app_url: str = None) -> str:
         """Generate HTML email body with professional styling."""
+        from config import Config
+
         success_icon = "&#10004;" if self.get_call_successful() else "&#10008;"
         success_color = "#28a745" if self.get_call_successful() else "#dc3545"
         escalation_icon = "&#10004;" if self.get_escalation_required() else "&#10008;"
@@ -319,6 +334,12 @@ FULL TRANSCRIPT
 
         # Format transcript for HTML
         transcript_html = self.get_transcript_formatted().replace("\n\n", "<br><br>").replace("\n", "<br>")
+
+        # Generate dashboard links
+        base_url = app_url or Config.APP_URL
+        call_id = self.get_call_id()
+        view_call_url = f"{base_url}/calls/{call_id}"
+        automation_url = f"{base_url}/automations?call_id={call_id}"
 
         return f"""
 <!DOCTYPE html>
@@ -342,6 +363,24 @@ FULL TRANSCRIPT
                             <p style="color: #c8e6c9; margin: 10px 0 0 0; font-size: 14px;">
                                 {self.get_division()} Division | {self.get_direction()} Call
                             </p>
+                        </td>
+                    </tr>
+
+                    <!-- Quick Actions -->
+                    <tr>
+                        <td style="padding: 20px 25px; background-color: #f0f9f0; border-bottom: 1px solid #e0e0e0;">
+                            <table width="100%" cellpadding="0" cellspacing="0">
+                                <tr>
+                                    <td style="text-align: center;">
+                                        <a href="{view_call_url}" style="display: inline-block; background-color: #2d5016; color: #ffffff; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: 600; font-size: 14px; margin-right: 10px;">
+                                            &#128065; View Call Details
+                                        </a>
+                                        <a href="{automation_url}" style="display: inline-block; background-color: #7c3aed; color: #ffffff; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: 600; font-size: 14px;">
+                                            &#9889; Run Automation
+                                        </a>
+                                    </td>
+                                </tr>
+                            </table>
                         </td>
                     </tr>
 

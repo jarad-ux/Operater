@@ -12,6 +12,9 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
     <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
 
+    <!-- Zapier MCP Embed -->
+    <script src="https://mcp.zapier.com/embed/v1/mcp.js"></script>
+
     <!-- Custom Tailwind Config -->
     <script>
         tailwind.config = {
@@ -65,6 +68,13 @@
                     <a href="{{ url_for('dashboard.call_log') }}"
                        class="{% if request.endpoint == 'dashboard.call_log' or request.endpoint == 'dashboard.call_detail' %}bg-goeco-900 text-white{% else %}text-goeco-100 hover:bg-goeco-700 hover:text-white{% endif %} px-3 py-2 rounded-md text-sm font-medium transition-colors">
                         Call Log
+                    </a>
+                    <a href="{{ url_for('dashboard.automations') }}"
+                       class="{% if request.endpoint == 'dashboard.automations' %}bg-goeco-900 text-white{% else %}text-goeco-100 hover:bg-goeco-700 hover:text-white{% endif %} px-3 py-2 rounded-md text-sm font-medium transition-colors flex items-center">
+                        <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                        </svg>
+                        Automations
                     </a>
                     <a href="{{ url_for('dashboard.health') }}"
                        class="text-goeco-100 hover:bg-goeco-700 hover:text-white px-3 py-2 rounded-md text-sm font-medium transition-colors">

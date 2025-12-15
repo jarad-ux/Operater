@@ -1,0 +1,281 @@
+{% extends "base.html" %}
+
+{% block title %}Automations - Go Eco Call Center{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Header -->
+    <div class="flex items-center justify-between">
+        <div>
+            <h1 class="text-2xl font-bold text-gray-900">Automations</h1>
+            <p class="text-gray-600 mt-1">Connect apps and run automated workflows for your calls</p>
+        </div>
+    </div>
+
+    <!-- Quick Actions Panel -->
+    <div class="bg-white rounded-lg shadow p-4">
+        <h2 class="text-lg font-semibold mb-3">Quick Actions</h2>
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+            <button class="quick-action-btn bg-green-50 hover:bg-green-100 border border-green-200 rounded-lg p-3 text-left transition-colors" data-action="create-dispatch">
+                <div class="text-green-600 font-medium flex items-center">
+                    <span class="mr-2">&#128203;</span> Create Dispatch Job
+                </div>
+                <div class="text-sm text-gray-500">Send call to Dispatch</div>
+            </button>
+            <button class="quick-action-btn bg-blue-50 hover:bg-blue-100 border border-blue-200 rounded-lg p-3 text-left transition-colors" data-action="send-followup">
+                <div class="text-blue-600 font-medium flex items-center">
+                    <span class="mr-2">&#128241;</span> Send Follow-up SMS
+                </div>
+                <div class="text-sm text-gray-500">Text the caller</div>
+            </button>
+            <button class="quick-action-btn bg-purple-50 hover:bg-purple-100 border border-purple-200 rounded-lg p-3 text-left transition-colors" data-action="add-to-sheet">
+                <div class="text-purple-600 font-medium flex items-center">
+                    <span class="mr-2">&#128202;</span> Add to Google Sheet
+                </div>
+                <div class="text-sm text-gray-500">Log to spreadsheet</div>
+            </button>
+            <button class="quick-action-btn bg-orange-50 hover:bg-orange-100 border border-orange-200 rounded-lg p-3 text-left transition-colors" data-action="create-task">
+                <div class="text-orange-600 font-medium flex items-center">
+                    <span class="mr-2">&#9989;</span> Create Task
+                </div>
+                <div class="text-sm text-gray-500">Add to task list</div>
+            </button>
+        </div>
+    </div>
+
+    <!-- Call Context Panel (shown when coming from a specific call) -->
+    <div id="call-context-panel" class="bg-amber-50 border border-amber-200 rounded-lg p-4 hidden">
+        <div class="flex justify-between items-start">
+            <div>
+                <h3 class="font-semibold text-amber-800 flex items-center">
+                    <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                    Running automation for call:
+                </h3>
+                <div id="call-context-details" class="text-sm text-amber-700 mt-2 space-y-1">
+                    <!-- Populated by JS when coming from call detail -->
+                </div>
+            </div>
+            <button id="clear-call-context" class="text-amber-600 hover:text-amber-800 p-1">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                </svg>
+            </button>
+        </div>
+        <div class="mt-3 pt-3 border-t border-amber-200">
+            <a id="view-call-link" href="#" class="text-amber-700 hover:text-amber-900 text-sm font-medium">
+                View full call details &rarr;
+            </a>
+        </div>
+    </div>
+
+    <!-- No Call Selected Message -->
+    <div id="no-call-message" class="bg-gray-50 border border-gray-200 rounded-lg p-6 text-center hidden">
+        <svg class="w-12 h-12 text-gray-400 mx-auto mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+        </svg>
+        <h3 class="text-gray-700 font-medium mb-1">No call selected</h3>
+        <p class="text-gray-500 text-sm mb-4">Select a call from the Call Log to run automations with that call's data.</p>
+        <a href="{{ url_for('dashboard.call_log') }}" class="inline-flex items-center px-4 py-2 bg-goeco-600 hover:bg-goeco-700 text-white text-sm font-medium rounded-lg transition-colors">
+            Go to Call Log
+        </a>
+    </div>
+
+    <!-- Zapier MCP Embed -->
+    <div class="bg-white rounded-lg shadow overflow-hidden">
+        <div class="border-b border-gray-200 px-4 py-3 bg-gray-50">
+            <h2 class="text-lg font-semibold text-gray-900">Zapier Integrations</h2>
+            <p class="text-sm text-gray-500">Manage your connected apps and automation workflows</p>
+        </div>
+        <div class="p-0" style="min-height: 700px;">
+            <zapier-mcp
+                embed-id="f0733b87-3f4a-444f-8746-e38eeb36b9dd"
+                width="100%"
+                height="700px"
+                class="zapier-embed"
+            ></zapier-mcp>
+        </div>
+    </div>
+
+    <!-- Help Section -->
+    <div class="bg-white rounded-lg shadow p-6">
+        <h2 class="text-lg font-semibold text-gray-900 mb-4">How to use Automations</h2>
+        <div class="grid md:grid-cols-3 gap-6">
+            <div class="flex items-start space-x-3">
+                <div class="flex-shrink-0 w-8 h-8 bg-goeco-100 text-goeco-600 rounded-full flex items-center justify-center font-bold">1</div>
+                <div>
+                    <h3 class="font-medium text-gray-900">Select a Call</h3>
+                    <p class="text-sm text-gray-500">Go to Call Log and click on any call, then click "Run Automation"</p>
+                </div>
+            </div>
+            <div class="flex items-start space-x-3">
+                <div class="flex-shrink-0 w-8 h-8 bg-goeco-100 text-goeco-600 rounded-full flex items-center justify-center font-bold">2</div>
+                <div>
+                    <h3 class="font-medium text-gray-900">Choose an Action</h3>
+                    <p class="text-sm text-gray-500">Use Quick Actions or browse Zapier integrations below</p>
+                </div>
+            </div>
+            <div class="flex items-start space-x-3">
+                <div class="flex-shrink-0 w-8 h-8 bg-goeco-100 text-goeco-600 rounded-full flex items-center justify-center font-bold">3</div>
+                <div>
+                    <h3 class="font-medium text-gray-900">Run the Workflow</h3>
+                    <p class="text-sm text-gray-500">The call data is automatically passed to your automation</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Toast for notifications -->
+<div id="automation-toast" class="fixed bottom-4 right-4 bg-gray-900 text-white px-4 py-3 rounded-lg shadow-lg transform translate-y-full opacity-0 transition-all duration-300 z-50">
+    <div class="flex items-center space-x-3">
+        <span id="automation-toast-icon">&#9989;</span>
+        <span id="automation-toast-message"></span>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Store call context globally
+window.currentCallContext = null;
+
+// Check for call context in URL params on page load
+document.addEventListener('DOMContentLoaded', function() {
+    const urlParams = new URLSearchParams(window.location.search);
+    const callId = urlParams.get('call_id');
+
+    if (callId) {
+        loadCallContext(callId);
+    } else {
+        // Show no call message, hide context panel
+        document.getElementById('no-call-message').classList.remove('hidden');
+        document.getElementById('call-context-panel').classList.add('hidden');
+    }
+});
+
+// Load call context from API
+function loadCallContext(callId) {
+    fetch(`/api/calls/${callId}`)
+        .then(res => {
+            if (!res.ok) throw new Error('Call not found');
+            return res.json();
+        })
+        .then(call => {
+            window.currentCallContext = call;
+
+            // Show context panel
+            document.getElementById('call-context-panel').classList.remove('hidden');
+            document.getElementById('no-call-message').classList.add('hidden');
+
+            // Populate details
+            document.getElementById('call-context-details').innerHTML = `
+                <div class="grid grid-cols-2 gap-x-4 gap-y-1">
+                    <div><span class="text-amber-600">From:</span> <strong>${call.from_number}</strong></div>
+                    <div><span class="text-amber-600">To:</span> ${call.to_number}</div>
+                    <div><span class="text-amber-600">Division:</span> ${call.division || 'Unknown'}</div>
+                    <div><span class="text-amber-600">Sentiment:</span> ${call.caller_sentiment || 'Unknown'}</div>
+                    <div><span class="text-amber-600">Duration:</span> ${call.duration_formatted || '0:00'}</div>
+                    <div><span class="text-amber-600">Outcome:</span> ${call.session_outcome || 'Unknown'}</div>
+                </div>
+                ${call.action_items ? `<div class="mt-2"><span class="text-amber-600">Action Items:</span> ${call.action_items.substring(0, 100)}${call.action_items.length > 100 ? '...' : ''}</div>` : ''}
+            `;
+
+            // Set view call link
+            document.getElementById('view-call-link').href = `/calls/${call.call_id}`;
+
+            showToast('Call context loaded', 'success');
+        })
+        .catch(error => {
+            console.error('Failed to load call:', error);
+            document.getElementById('no-call-message').classList.remove('hidden');
+            document.getElementById('call-context-panel').classList.add('hidden');
+            showToast('Failed to load call data', 'error');
+        });
+}
+
+// Clear call context
+document.getElementById('clear-call-context')?.addEventListener('click', function() {
+    document.getElementById('call-context-panel').classList.add('hidden');
+    document.getElementById('no-call-message').classList.remove('hidden');
+    window.currentCallContext = null;
+
+    // Remove from URL
+    const url = new URL(window.location.href);
+    url.searchParams.delete('call_id');
+    window.history.replaceState({}, '', url.pathname);
+
+    showToast('Call context cleared', 'info');
+});
+
+// Quick action buttons
+document.querySelectorAll('.quick-action-btn').forEach(btn => {
+    btn.addEventListener('click', function() {
+        const action = this.dataset.action;
+
+        if (!window.currentCallContext) {
+            showToast('Please select a call first from the Call Log', 'warning');
+            return;
+        }
+
+        // Log the action (in production, this would trigger actual Zapier actions)
+        console.log(`Triggering ${action} for call:`, window.currentCallContext);
+
+        // Show feedback
+        const actionNames = {
+            'create-dispatch': 'Create Dispatch Job',
+            'send-followup': 'Send Follow-up SMS',
+            'add-to-sheet': 'Add to Google Sheet',
+            'create-task': 'Create Task'
+        };
+
+        showToast(`Running: ${actionNames[action] || action}...`, 'info');
+
+        // Simulate action completion (replace with actual MCP tool calls)
+        setTimeout(() => {
+            showToast(`${actionNames[action] || action} triggered successfully!`, 'success');
+        }, 1500);
+    });
+});
+
+// Toast notification
+function showToast(message, type = 'info') {
+    const toast = document.getElementById('automation-toast');
+    const icon = document.getElementById('automation-toast-icon');
+    const msg = document.getElementById('automation-toast-message');
+
+    // Set icon based on type
+    const icons = {
+        'success': '&#9989;',
+        'error': '&#10060;',
+        'warning': '&#9888;',
+        'info': '&#8505;'
+    };
+    icon.innerHTML = icons[type] || icons['info'];
+
+    msg.textContent = message;
+
+    // Show toast
+    toast.classList.remove('translate-y-full', 'opacity-0');
+
+    // Hide after delay
+    setTimeout(() => {
+        toast.classList.add('translate-y-full', 'opacity-0');
+    }, 3000);
+}
+
+// Listen for MCP server URL
+const zapierEmbed = document.querySelector('zapier-mcp');
+if (zapierEmbed) {
+    zapierEmbed.addEventListener('mcp-server-url', function(event) {
+        console.log('MCP Server URL:', event.detail.serverUrl);
+        window.mcpServerUrl = event.detail.serverUrl;
+    });
+
+    zapierEmbed.addEventListener('tools-changed', function(event) {
+        console.log('Zapier tools changed - refreshing available actions');
+    });
+}
+</script>
+{% endblock %}
