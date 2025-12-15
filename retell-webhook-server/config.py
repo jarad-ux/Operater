@@ -13,6 +13,16 @@ load_dotenv()
 class Config:
     """Application configuration loaded from environment variables."""
 
+    # Flask Configuration
+    SECRET_KEY = os.getenv("SECRET_KEY", "dev-secret-key-change-in-production")
+
+    # Database Configuration
+    SQLALCHEMY_DATABASE_URI = os.getenv("DATABASE_URL", "sqlite:///calls.db")
+    SQLALCHEMY_TRACK_MODIFICATIONS = False
+
+    # Application URL (for links in notifications)
+    APP_URL = os.getenv("APP_URL", "http://localhost:5000")
+
     # Resend API Configuration
     RESEND_API_KEY = os.getenv("RESEND_API_KEY")
     RESEND_FROM_EMAIL = os.getenv("RESEND_FROM_EMAIL", "alerts@goecollc.com")
@@ -21,6 +31,9 @@ class Config:
     TWILIO_ACCOUNT_SID = os.getenv("TWILIO_ACCOUNT_SID")
     TWILIO_AUTH_TOKEN = os.getenv("TWILIO_AUTH_TOKEN")
     TWILIO_FROM_NUMBER = os.getenv("TWILIO_FROM_NUMBER")
+
+    # Google Sheets Configuration (optional)
+    GOOGLE_SHEETS_CREDENTIALS = os.getenv("GOOGLE_SHEETS_CREDENTIALS")
 
     # Logging Configuration
     LOG_LEVEL = os.getenv("LOG_LEVEL", "INFO")

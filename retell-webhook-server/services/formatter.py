@@ -491,12 +491,18 @@ FULL TRANSCRIPT
 </html>
 """
 
-    def generate_sms_message(self) -> str:
+    def generate_sms_message(self, app_url: str = None) -> str:
         """Generate SMS message for escalation alert."""
+        from config import Config
+
         action_items = self.get_action_items()
         # Truncate action items to fit SMS
-        if len(action_items) > 100:
-            action_items = action_items[:97] + "..."
+        if len(action_items) > 80:
+            action_items = action_items[:77] + "..."
+
+        base_url = app_url or Config.APP_URL
+        call_id = self.get_call_id()
+        view_url = f"{base_url}/calls/{call_id}"
 
         return f"""GO ECO ESCALATION
 
@@ -507,7 +513,7 @@ Escalation: {"YES" if self.get_escalation_required() else "NO"}
 
 Issue: {action_items}
 
-Call ID: {self.get_call_id()[:20]}..."""
+View: {view_url}"""
 
     def to_dict(self) -> Dict[str, Any]:
         """Convert parsed data to dictionary for easy access."""

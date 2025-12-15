@@ -1,0 +1,263 @@
+/**
+ * Go Eco Call Dashboard - Custom Styles
+ * Most styling is handled by Tailwind CSS via CDN
+ * This file contains custom overrides and additional styles
+ */
+
+/* Base styles */
+html {
+    scroll-behavior: smooth;
+}
+
+body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+}
+
+/* Table styles */
+.call-table {
+    font-size: 0.75rem;
+}
+
+.call-table th {
+    position: sticky;
+    top: 0;
+    background: #f9fafb;
+    z-index: 10;
+}
+
+.call-table tr:hover {
+    background-color: #f3f4f6;
+}
+
+/* Sentiment badges */
+.badge-positive {
+    background-color: #dcfce7;
+    color: #166534;
+}
+
+.badge-negative {
+    background-color: #fee2e2;
+    color: #991b1b;
+}
+
+.badge-neutral {
+    background-color: #f3f4f6;
+    color: #374151;
+}
+
+.badge-frustrated {
+    background-color: #fee2e2;
+    color: #991b1b;
+}
+
+.badge-unknown {
+    background-color: #f3f4f6;
+    color: #6b7280;
+}
+
+/* Escalation indicator */
+.escalation-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.125rem 0.5rem;
+    font-size: 0.75rem;
+    font-weight: 500;
+    border-radius: 9999px;
+}
+
+.escalation-badge.required {
+    background-color: #fee2e2;
+    color: #991b1b;
+}
+
+.escalation-badge.not-required {
+    background-color: #f3f4f6;
+    color: #6b7280;
+}
+
+/* Toast notification */
+#toast {
+    z-index: 9999;
+}
+
+/* Tooltip styles */
+[title] {
+    position: relative;
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background: #f1f1f1;
+    border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb {
+    background: #c1c1c1;
+    border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: #a1a1a1;
+}
+
+/* Table overflow container */
+.table-container {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+/* Truncated text with ellipsis */
+.truncate-cell {
+    max-width: 200px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* Clickable row styles */
+tr.clickable-row {
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+}
+
+tr.clickable-row:hover {
+    background-color: #f9fafb;
+}
+
+/* Monospace for IDs */
+.font-mono {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+}
+
+/* Loading spinner */
+.spinner {
+    border: 2px solid #f3f3f3;
+    border-top: 2px solid #16a34a;
+    border-radius: 50%;
+    width: 16px;
+    height: 16px;
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+/* Pagination active state */
+.pagination-active {
+    background-color: #dcfce7;
+    border-color: #16a34a;
+    color: #16a34a;
+}
+
+/* Form input focus states */
+input:focus,
+select:focus {
+    outline: none;
+    border-color: #16a34a;
+    box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.1);
+}
+
+/* Button hover states */
+.btn-primary {
+    background-color: #16a34a;
+    color: white;
+    transition: background-color 0.15s ease;
+}
+
+.btn-primary:hover {
+    background-color: #15803d;
+}
+
+.btn-secondary {
+    background-color: white;
+    border: 1px solid #d1d5db;
+    color: #374151;
+    transition: background-color 0.15s ease;
+}
+
+.btn-secondary:hover {
+    background-color: #f9fafb;
+}
+
+/* Card styles */
+.card {
+    background: white;
+    border-radius: 0.5rem;
+    box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
+}
+
+/* Transcript styles */
+.transcript-entry {
+    padding: 0.75rem 0;
+    border-bottom: 1px solid #f3f4f6;
+}
+
+.transcript-entry:last-child {
+    border-bottom: none;
+}
+
+.transcript-agent {
+    background-color: #f0fdf4;
+    border-left: 3px solid #16a34a;
+    padding: 0.5rem;
+    margin-bottom: 0.5rem;
+    border-radius: 0 0.25rem 0.25rem 0;
+}
+
+.transcript-user {
+    background-color: #eff6ff;
+    border-left: 3px solid #3b82f6;
+    padding: 0.5rem;
+    margin-bottom: 0.5rem;
+    border-radius: 0 0.25rem 0.25rem 0;
+}
+
+/* Print styles */
+@media print {
+    nav,
+    footer,
+    .no-print {
+        display: none !important;
+    }
+
+    .card {
+        box-shadow: none;
+        border: 1px solid #e5e7eb;
+    }
+}
+
+/* Responsive table */
+@media (max-width: 768px) {
+    .responsive-table {
+        display: block;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    .responsive-table th,
+    .responsive-table td {
+        white-space: nowrap;
+    }
+}
+
+/* Dark mode support (optional) */
+@media (prefers-color-scheme: dark) {
+    /* Uncomment to enable dark mode styles
+    body {
+        background-color: #111827;
+        color: #f9fafb;
+    }
+
+    .card {
+        background-color: #1f2937;
+        border-color: #374151;
+    }
+    */
+}

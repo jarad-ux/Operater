@@ -1,0 +1,278 @@
+{% extends "base.html" %}
+
+{% block title %}Call Detail - {{ call.call_id_short }} - Go Eco{% endblock %}
+
+{% block content %}
+<div class="space-y-6">
+    <!-- Header -->
+    <div class="flex items-center justify-between">
+        <div class="flex items-center space-x-4">
+            <a href="{{ url_for('dashboard.call_log') }}" class="text-gray-400 hover:text-gray-600">
+                <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+                </svg>
+            </a>
+            <div>
+                <h1 class="text-2xl font-bold text-gray-900">Call Detail</h1>
+                <p class="text-sm text-gray-500 font-mono">{{ call.call_id }}</p>
+            </div>
+        </div>
+        <div class="flex items-center space-x-2">
+            <!-- Escalation Badge -->
+            {% if call.escalation_required %}
+            <span class="px-3 py-1 text-sm font-medium rounded-full bg-red-100 text-red-800">
+                Escalation Required
+            </span>
+            {% endif %}
+            <!-- Outcome Badge -->
+            {% if call.session_outcome == 'Successful' %}
+            <span class="px-3 py-1 text-sm font-medium rounded-full bg-green-100 text-green-800">
+                {{ call.session_outcome }}
+            </span>
+            {% else %}
+            <span class="px-3 py-1 text-sm font-medium rounded-full bg-red-100 text-red-800">
+                {{ call.session_outcome }}
+            </span>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Main Content -->
+        <div class="lg:col-span-2 space-y-6">
+            <!-- Call Summary -->
+            {% if call.call_summary %}
+            <div class="bg-white rounded-lg shadow p-6">
+                <h2 class="text-lg font-semibold text-gray-900 mb-3">Call Summary</h2>
+                <p class="text-gray-700">{{ call.call_summary }}</p>
+            </div>
+            {% endif %}
+
+            <!-- Action Items -->
+            {% if call.action_items %}
+            <div class="bg-yellow-50 border border-yellow-200 rounded-lg p-6">
+                <h2 class="text-lg font-semibold text-yellow-800 mb-3 flex items-center">
+                    <svg class="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+                    </svg>
+                    Action Items
+                </h2>
+                <p class="text-yellow-900">{{ call.action_items }}</p>
+            </div>
+            {% endif %}
+
+            <!-- Transcript -->
+            <div class="bg-white rounded-lg shadow">
+                <div class="px-6 py-4 border-b border-gray-200">
+                    <h2 class="text-lg font-semibold text-gray-900">Full Transcript</h2>
+                </div>
+                <div class="p-6">
+                    {% if call.transcript_objects %}
+                    <div class="space-y-4">
+                        {% for entry in call.transcript_objects %}
+                        <div class="flex space-x-3">
+                            <div class="flex-shrink-0">
+                                {% if entry.role == 'agent' %}
+                                <span class="inline-flex items-center justify-center h-8 w-8 rounded-full bg-goeco-100">
+                                    <span class="text-xs font-medium text-goeco-800">AI</span>
+                                </span>
+                                {% else %}
+                                <span class="inline-flex items-center justify-center h-8 w-8 rounded-full bg-blue-100">
+                                    <span class="text-xs font-medium text-blue-800">U</span>
+                                </span>
+                                {% endif %}
+                            </div>
+                            <div class="flex-1">
+                                <div class="flex items-center space-x-2">
+                                    <span class="text-sm font-medium text-gray-900">
+                                        {{ 'Agent' if entry.role == 'agent' else 'Customer' }}
+                                    </span>
+                                    {% if entry.timestamp is defined %}
+                                    <span class="text-xs text-gray-400">
+                                        {{ '%d:%02d' % (entry.timestamp // 60000, (entry.timestamp // 1000) % 60) }}
+                                    </span>
+                                    {% endif %}
+                                </div>
+                                <p class="mt-1 text-gray-700">{{ entry.content }}</p>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% elif call.transcript %}
+                    <pre class="whitespace-pre-wrap text-sm text-gray-700 font-mono">{{ call.transcript }}</pre>
+                    {% else %}
+                    <p class="text-gray-500 italic">No transcript available</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Sidebar -->
+        <div class="space-y-6">
+            <!-- Call Details -->
+            <div class="bg-white rounded-lg shadow">
+                <div class="px-6 py-4 border-b border-gray-200">
+                    <h2 class="text-lg font-semibold text-gray-900">Call Details</h2>
+                </div>
+                <dl class="divide-y divide-gray-200">
+                    <div class="px-6 py-3 flex justify-between">
+                        <dt class="text-sm text-gray-500">Division</dt>
+                        <dd class="text-sm font-medium text-gray-900 capitalize">{{ call.division or 'Unknown' }}</dd>
+                    </div>
+                    <div class="px-6 py-3 flex justify-between">
+                        <dt class="text-sm text-gray-500">Direction</dt>
+                        <dd class="text-sm font-medium text-gray-900 capitalize">{{ call.direction or 'Unknown' }}</dd>
+                    </div>
+                    <div class="px-6 py-3 flex justify-between">
+                        <dt class="text-sm text-gray-500">From</dt>
+                        <dd class="text-sm font-medium text-gray-900">{{ call.from_number or 'Unknown' }}</dd>
+                    </div>
+                    <div class="px-6 py-3 flex justify-between">
+                        <dt class="text-sm text-gray-500">To</dt>
+                        <dd class="text-sm font-medium text-gray-900">{{ call.to_number or 'Unknown' }}</dd>
+                    </div>
+                    <div class="px-6 py-3 flex justify-between">
+                        <dt class="text-sm text-gray-500">Date/Time</dt>
+                        <dd class="text-sm font-medium text-gray-900">
+                            {{ call.start_timestamp.strftime('%m/%d/%Y %H:%M') if call.start_timestamp else 'N/A' }}
+                        </dd>
+                    </div>
+                    <div class="px-6 py-3 flex justify-between">
+                        <dt class="text-sm text-gray-500">Duration</dt>
+                        <dd class="text-sm font-medium text-gray-900">{{ call.duration_formatted or '0:00' }}</dd>
+                    </div>
+                    <div class="px-6 py-3 flex justify-between">
+                        <dt class="text-sm text-gray-500">Cost</dt>
+                        <dd class="text-sm font-medium text-gray-900">{{ call.cost_formatted }}</dd>
+                    </div>
+                    <div class="px-6 py-3 flex justify-between">
+                        <dt class="text-sm text-gray-500">End Reason</dt>
+                        <dd class="text-sm font-medium text-gray-900">{{ call.end_reason_display or 'N/A' }}</dd>
+                    </div>
+                    <div class="px-6 py-3 flex justify-between">
+                        <dt class="text-sm text-gray-500">Latency</dt>
+                        <dd class="text-sm font-medium text-gray-900">{{ call.latency_formatted or 'N/A' }}</dd>
+                    </div>
+                </dl>
+            </div>
+
+            <!-- Analysis -->
+            <div class="bg-white rounded-lg shadow">
+                <div class="px-6 py-4 border-b border-gray-200">
+                    <h2 class="text-lg font-semibold text-gray-900">Analysis</h2>
+                </div>
+                <dl class="divide-y divide-gray-200">
+                    <div class="px-6 py-3 flex justify-between items-center">
+                        <dt class="text-sm text-gray-500">Call Successful</dt>
+                        <dd>
+                            {% if call.call_successful %}
+                            <span class="px-2 py-1 text-xs font-medium rounded-full bg-green-100 text-green-800">Yes</span>
+                            {% else %}
+                            <span class="px-2 py-1 text-xs font-medium rounded-full bg-red-100 text-red-800">No</span>
+                            {% endif %}
+                        </dd>
+                    </div>
+                    <div class="px-6 py-3 flex justify-between items-center">
+                        <dt class="text-sm text-gray-500">User Sentiment</dt>
+                        <dd>
+                            {% if call.user_sentiment == 'Positive' %}
+                            <span class="px-2 py-1 text-xs font-medium rounded-full bg-green-100 text-green-800">Positive</span>
+                            {% elif call.user_sentiment == 'Negative' %}
+                            <span class="px-2 py-1 text-xs font-medium rounded-full bg-red-100 text-red-800">Negative</span>
+                            {% else %}
+                            <span class="px-2 py-1 text-xs font-medium rounded-full bg-gray-100 text-gray-800">{{ call.user_sentiment or 'Unknown' }}</span>
+                            {% endif %}
+                        </dd>
+                    </div>
+                    <div class="px-6 py-3 flex justify-between items-center">
+                        <dt class="text-sm text-gray-500">Caller Sentiment</dt>
+                        <dd>
+                            {% if call.caller_sentiment == 'positive' %}
+                            <span class="px-2 py-1 text-xs font-medium rounded-full bg-green-100 text-green-800">Positive</span>
+                            {% elif call.caller_sentiment == 'frustrated' %}
+                            <span class="px-2 py-1 text-xs font-medium rounded-full bg-red-100 text-red-800">Frustrated</span>
+                            {% elif call.caller_sentiment == 'negative' %}
+                            <span class="px-2 py-1 text-xs font-medium rounded-full bg-orange-100 text-orange-800">Negative</span>
+                            {% else %}
+                            <span class="px-2 py-1 text-xs font-medium rounded-full bg-gray-100 text-gray-800 capitalize">{{ call.caller_sentiment or 'Unknown' }}</span>
+                            {% endif %}
+                        </dd>
+                    </div>
+                    <div class="px-6 py-3 flex justify-between items-center">
+                        <dt class="text-sm text-gray-500">Escalation Required</dt>
+                        <dd>
+                            {% if call.escalation_required %}
+                            <span class="px-2 py-1 text-xs font-medium rounded-full bg-red-100 text-red-800">Yes</span>
+                            {% else %}
+                            <span class="px-2 py-1 text-xs font-medium rounded-full bg-gray-100 text-gray-800">No</span>
+                            {% endif %}
+                        </dd>
+                    </div>
+                </dl>
+            </div>
+
+            <!-- Notification Status -->
+            <div class="bg-white rounded-lg shadow">
+                <div class="px-6 py-4 border-b border-gray-200">
+                    <h2 class="text-lg font-semibold text-gray-900">Notifications</h2>
+                </div>
+                <dl class="divide-y divide-gray-200">
+                    <div class="px-6 py-3 flex justify-between items-center">
+                        <dt class="text-sm text-gray-500">Email Sent</dt>
+                        <dd>
+                            {% if call.email_sent %}
+                            <span class="text-green-600">
+                                <svg class="h-5 w-5" fill="currentColor" viewBox="0 0 20 20">
+                                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
+                                </svg>
+                            </span>
+                            {% else %}
+                            <span class="text-gray-400">
+                                <svg class="h-5 w-5" fill="currentColor" viewBox="0 0 20 20">
+                                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd" />
+                                </svg>
+                            </span>
+                            {% endif %}
+                        </dd>
+                    </div>
+                    <div class="px-6 py-3 flex justify-between items-center">
+                        <dt class="text-sm text-gray-500">SMS Sent</dt>
+                        <dd>
+                            {% if call.sms_sent %}
+                            <span class="text-green-600">
+                                <svg class="h-5 w-5" fill="currentColor" viewBox="0 0 20 20">
+                                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
+                                </svg>
+                            </span>
+                            {% else %}
+                            <span class="text-gray-400">
+                                <svg class="h-5 w-5" fill="currentColor" viewBox="0 0 20 20">
+                                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd" />
+                                </svg>
+                            </span>
+                            {% endif %}
+                        </dd>
+                    </div>
+                </dl>
+            </div>
+
+            <!-- Agent Info -->
+            <div class="bg-white rounded-lg shadow">
+                <div class="px-6 py-4 border-b border-gray-200">
+                    <h2 class="text-lg font-semibold text-gray-900">Agent</h2>
+                </div>
+                <dl class="divide-y divide-gray-200">
+                    <div class="px-6 py-3 flex justify-between">
+                        <dt class="text-sm text-gray-500">Name</dt>
+                        <dd class="text-sm font-medium text-gray-900">{{ call.agent_name or 'ARmini-v40' }}</dd>
+                    </div>
+                    <div class="px-6 py-3">
+                        <dt class="text-sm text-gray-500 mb-1">Agent ID</dt>
+                        <dd class="text-xs font-mono text-gray-600 break-all">{{ call.agent_id or 'N/A' }}</dd>
+                    </div>
+                </dl>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

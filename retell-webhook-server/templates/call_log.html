@@ -1,0 +1,466 @@
+{% extends "base.html" %}
+
+{% block title %}Call Log - Go Eco Call Dashboard{% endblock %}
+
+{% block content %}
+<div class="space-y-4">
+    <!-- Header -->
+    <div class="flex items-center justify-between">
+        <div>
+            <h1 class="text-2xl font-bold text-gray-900">Call Log</h1>
+            <p class="text-sm text-gray-500 mt-1">
+                Page {{ pagination.page }} of {{ pagination.pages }} &bull;
+                Total Sessions: {{ pagination.total }}
+            </p>
+        </div>
+        <div class="flex items-center space-x-3">
+            <!-- Auto-refresh toggle -->
+            <label class="flex items-center space-x-2 text-sm text-gray-600">
+                <input type="checkbox" id="autoRefresh" class="rounded border-gray-300 text-goeco-600 focus:ring-goeco-500">
+                <span>Auto-refresh</span>
+            </label>
+
+            <!-- Export Buttons -->
+            <a href="{{ url_for('dashboard.export_csv', **filters) }}"
+               class="inline-flex items-center px-3 py-2 border border-gray-300 shadow-sm text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50">
+                <svg class="h-4 w-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                </svg>
+                CSV
+            </a>
+            <button onclick="exportToSheets()"
+                    class="inline-flex items-center px-3 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-goeco-600 hover:bg-goeco-700">
+                <svg class="h-4 w-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                </svg>
+                Export to Sheets
+            </button>
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="bg-white rounded-lg shadow p-4">
+        <form method="get" action="{{ url_for('dashboard.call_log') }}" class="space-y-4">
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-6 gap-4">
+                <!-- Search -->
+                <div class="lg:col-span-2">
+                    <label class="block text-xs font-medium text-gray-500 mb-1">Search</label>
+                    <input type="text" name="search" value="{{ filters.search }}"
+                           placeholder="Phone number, Call ID..."
+                           class="block w-full rounded-md border-gray-300 shadow-sm focus:border-goeco-500 focus:ring-goeco-500 text-sm">
+                </div>
+
+                <!-- Date From -->
+                <div>
+                    <label class="block text-xs font-medium text-gray-500 mb-1">From Date</label>
+                    <input type="text" name="date_from" value="{{ filters.date_from }}"
+                           class="datepicker block w-full rounded-md border-gray-300 shadow-sm focus:border-goeco-500 focus:ring-goeco-500 text-sm"
+                           placeholder="Start date">
+                </div>
+
+                <!-- Date To -->
+                <div>
+                    <label class="block text-xs font-medium text-gray-500 mb-1">To Date</label>
+                    <input type="text" name="date_to" value="{{ filters.date_to }}"
+                           class="datepicker block w-full rounded-md border-gray-300 shadow-sm focus:border-goeco-500 focus:ring-goeco-500 text-sm"
+                           placeholder="End date">
+                </div>
+
+                <!-- Division -->
+                <div>
+                    <label class="block text-xs font-medium text-gray-500 mb-1">Division</label>
+                    <select name="division" class="block w-full rounded-md border-gray-300 shadow-sm focus:border-goeco-500 focus:ring-goeco-500 text-sm">
+                        <option value="">All Divisions</option>
+                        {% for div in divisions %}
+                        <option value="{{ div }}" {% if filters.division == div %}selected{% endif %}>{{ div|capitalize }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <!-- Sentiment -->
+                <div>
+                    <label class="block text-xs font-medium text-gray-500 mb-1">User Sentiment</label>
+                    <select name="sentiment" class="block w-full rounded-md border-gray-300 shadow-sm focus:border-goeco-500 focus:ring-goeco-500 text-sm">
+                        <option value="">All</option>
+                        <option value="Positive" {% if filters.sentiment == 'Positive' %}selected{% endif %}>Positive</option>
+                        <option value="Neutral" {% if filters.sentiment == 'Neutral' %}selected{% endif %}>Neutral</option>
+                        <option value="Negative" {% if filters.sentiment == 'Negative' %}selected{% endif %}>Negative</option>
+                        <option value="Unknown" {% if filters.sentiment == 'Unknown' %}selected{% endif %}>Unknown</option>
+                    </select>
+                </div>
+
+                <!-- Caller Sentiment -->
+                <div>
+                    <label class="block text-xs font-medium text-gray-500 mb-1">Caller Sentiment</label>
+                    <select name="caller_sentiment" class="block w-full rounded-md border-gray-300 shadow-sm focus:border-goeco-500 focus:ring-goeco-500 text-sm">
+                        <option value="">All</option>
+                        <option value="positive" {% if filters.caller_sentiment == 'positive' %}selected{% endif %}>Positive</option>
+                        <option value="neutral" {% if filters.caller_sentiment == 'neutral' %}selected{% endif %}>Neutral</option>
+                        <option value="negative" {% if filters.caller_sentiment == 'negative' %}selected{% endif %}>Negative</option>
+                        <option value="frustrated" {% if filters.caller_sentiment == 'frustrated' %}selected{% endif %}>Frustrated</option>
+                    </select>
+                </div>
+
+                <!-- Outcome -->
+                <div>
+                    <label class="block text-xs font-medium text-gray-500 mb-1">Outcome</label>
+                    <select name="outcome" class="block w-full rounded-md border-gray-300 shadow-sm focus:border-goeco-500 focus:ring-goeco-500 text-sm">
+                        <option value="">All</option>
+                        <option value="Successful" {% if filters.outcome == 'Successful' %}selected{% endif %}>Successful</option>
+                        <option value="Unsuccessful" {% if filters.outcome == 'Unsuccessful' %}selected{% endif %}>Unsuccessful</option>
+                    </select>
+                </div>
+
+                <!-- Escalation -->
+                <div>
+                    <label class="block text-xs font-medium text-gray-500 mb-1">Escalation</label>
+                    <select name="escalation" class="block w-full rounded-md border-gray-300 shadow-sm focus:border-goeco-500 focus:ring-goeco-500 text-sm">
+                        <option value="">All</option>
+                        <option value="true" {% if filters.escalation == 'true' %}selected{% endif %}>Required</option>
+                        <option value="false" {% if filters.escalation == 'false' %}selected{% endif %}>Not Required</option>
+                    </select>
+                </div>
+
+                <!-- Buttons -->
+                <div class="flex items-end space-x-2">
+                    <button type="submit"
+                            class="inline-flex items-center px-4 py-2 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-goeco-600 hover:bg-goeco-700">
+                        Filter
+                    </button>
+                    <a href="{{ url_for('dashboard.call_log') }}"
+                       class="inline-flex items-center px-4 py-2 border border-gray-300 shadow-sm text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50">
+                        Clear
+                    </a>
+                </div>
+            </div>
+
+            <!-- Hidden sort fields -->
+            <input type="hidden" name="sort" value="{{ filters.sort }}">
+            <input type="hidden" name="order" value="{{ filters.order }}">
+        </form>
+    </div>
+
+    <!-- Table -->
+    <div class="bg-white rounded-lg shadow overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-gray-200" id="callLogTable">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100" onclick="sortTable('created_at')">
+                            Time
+                            {% if filters.sort == 'created_at' %}
+                                <span class="ml-1">{{ '&#9650;' if filters.order == 'asc' else '&#9660;' }}</span>
+                            {% endif %}
+                        </th>
+                        <th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Duration</th>
+                        <th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Channel</th>
+                        <th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100" onclick="sortTable('cost')">
+                            Cost
+                            {% if filters.sort == 'cost' %}
+                                <span class="ml-1">{{ '&#9650;' if filters.order == 'asc' else '&#9660;' }}</span>
+                            {% endif %}
+                        </th>
+                        <th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Session ID</th>
+                        <th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">End Reason</th>
+                        <th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                        <th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">User Sentiment</th>
+                        <th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">From</th>
+                        <th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">To</th>
+                        <th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Direction</th>
+                        <th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Outcome</th>
+                        <th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Latency</th>
+                        <th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider cursor-pointer hover:bg-gray-100" onclick="sortTable('division')">
+                            Division
+                            {% if filters.sort == 'division' %}
+                                <span class="ml-1">{{ '&#9650;' if filters.order == 'asc' else '&#9660;' }}</span>
+                            {% endif %}
+                        </th>
+                        <th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Action Items</th>
+                        <th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Escalation</th>
+                        <th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Caller Sentiment</th>
+                        <th class="px-3 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Agent</th>
+                    </tr>
+                </thead>
+                <tbody class="bg-white divide-y divide-gray-200">
+                    {% for call in calls %}
+                    <tr class="hover:bg-gray-50 cursor-pointer" onclick="window.location='{{ url_for('dashboard.call_detail', call_id=call.call_id) }}'">
+                        <!-- Time -->
+                        <td class="px-3 py-3 whitespace-nowrap text-xs text-gray-500">
+                            {{ call.created_at.strftime('%Y-%m-%d %H:%M:%S PST') if call.created_at else 'N/A' }}
+                        </td>
+                        <!-- Duration -->
+                        <td class="px-3 py-3 whitespace-nowrap text-xs text-gray-900">
+                            {{ call.duration_formatted or '0:00' }}
+                        </td>
+                        <!-- Channel -->
+                        <td class="px-3 py-3 whitespace-nowrap text-xs text-gray-500">
+                            {{ call.channel_type or 'phone_call' }}
+                        </td>
+                        <!-- Cost -->
+                        <td class="px-3 py-3 whitespace-nowrap text-xs text-gray-900">
+                            {{ call.cost_formatted }}
+                        </td>
+                        <!-- Session ID -->
+                        <td class="px-3 py-3 whitespace-nowrap text-xs text-gray-500 font-mono">
+                            <span title="{{ call.call_id }}" class="cursor-pointer hover:text-goeco-600" onclick="event.stopPropagation(); copyToClipboard('{{ call.call_id }}')">
+                                {{ call.call_id_short }}
+                            </span>
+                        </td>
+                        <!-- End Reason -->
+                        <td class="px-3 py-3 whitespace-nowrap text-xs text-gray-500">
+                            {{ call.end_reason_display }}
+                        </td>
+                        <!-- Status -->
+                        <td class="px-3 py-3 whitespace-nowrap text-xs text-gray-500">
+                            {{ call.call_status or '' }}
+                        </td>
+                        <!-- User Sentiment -->
+                        <td class="px-3 py-3 whitespace-nowrap">
+                            {% if call.user_sentiment == 'Positive' %}
+                                <span class="px-2 py-0.5 text-xs font-medium rounded-full bg-green-100 text-green-800">Positive</span>
+                            {% elif call.user_sentiment == 'Negative' %}
+                                <span class="px-2 py-0.5 text-xs font-medium rounded-full bg-red-100 text-red-800">Negative</span>
+                            {% elif call.user_sentiment == 'Neutral' %}
+                                <span class="px-2 py-0.5 text-xs font-medium rounded-full bg-gray-100 text-gray-800">Neutral</span>
+                            {% else %}
+                                <span class="px-2 py-0.5 text-xs font-medium rounded-full bg-gray-100 text-gray-500">Unknown</span>
+                            {% endif %}
+                        </td>
+                        <!-- From -->
+                        <td class="px-3 py-3 whitespace-nowrap text-xs text-gray-900">
+                            {{ call.from_number or '' }}
+                        </td>
+                        <!-- To -->
+                        <td class="px-3 py-3 whitespace-nowrap text-xs text-gray-500">
+                            {{ call.to_number or '' }}
+                        </td>
+                        <!-- Direction -->
+                        <td class="px-3 py-3 whitespace-nowrap text-xs text-gray-500">
+                            {{ call.direction or '' }}
+                        </td>
+                        <!-- Outcome -->
+                        <td class="px-3 py-3 whitespace-nowrap">
+                            {% if call.session_outcome == 'Successful' %}
+                                <span class="px-2 py-0.5 text-xs font-medium rounded-full bg-green-100 text-green-800">Successful</span>
+                            {% else %}
+                                <span class="px-2 py-0.5 text-xs font-medium rounded-full bg-red-100 text-red-800">Unsuccessful</span>
+                            {% endif %}
+                        </td>
+                        <!-- Latency -->
+                        <td class="px-3 py-3 whitespace-nowrap text-xs text-gray-500">
+                            {{ call.latency_formatted }}
+                        </td>
+                        <!-- Division -->
+                        <td class="px-3 py-3 whitespace-nowrap text-xs text-gray-500 capitalize">
+                            {{ call.division or '' }}
+                        </td>
+                        <!-- Action Items -->
+                        <td class="px-3 py-3 text-xs text-gray-500 max-w-xs truncate" title="{{ call.action_items or '' }}">
+                            {{ call.action_items_short }}
+                        </td>
+                        <!-- Escalation -->
+                        <td class="px-3 py-3 whitespace-nowrap">
+                            {% if call.escalation_required %}
+                                <span class="px-2 py-0.5 text-xs font-medium rounded-full bg-red-100 text-red-800">true</span>
+                            {% else %}
+                                <span class="px-2 py-0.5 text-xs font-medium rounded-full bg-gray-100 text-gray-500">false</span>
+                            {% endif %}
+                        </td>
+                        <!-- Caller Sentiment -->
+                        <td class="px-3 py-3 whitespace-nowrap">
+                            {% if call.caller_sentiment == 'positive' %}
+                                <span class="px-2 py-0.5 text-xs font-medium rounded-full bg-green-100 text-green-800">positive</span>
+                            {% elif call.caller_sentiment == 'frustrated' %}
+                                <span class="px-2 py-0.5 text-xs font-medium rounded-full bg-red-100 text-red-800">frustrated</span>
+                            {% elif call.caller_sentiment == 'negative' %}
+                                <span class="px-2 py-0.5 text-xs font-medium rounded-full bg-orange-100 text-orange-800">negative</span>
+                            {% else %}
+                                <span class="px-2 py-0.5 text-xs font-medium rounded-full bg-gray-100 text-gray-600">{{ call.caller_sentiment or 'unknown' }}</span>
+                            {% endif %}
+                        </td>
+                        <!-- Agent -->
+                        <td class="px-3 py-3 whitespace-nowrap text-xs text-gray-500">
+                            {{ call.agent_name or 'ARmini-v40' }}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="18" class="px-6 py-12 text-center text-gray-500">
+                            No calls found matching your filters
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Pagination -->
+    {% if pagination.pages > 1 %}
+    <div class="flex items-center justify-between bg-white px-4 py-3 rounded-lg shadow">
+        <div class="flex-1 flex justify-between sm:hidden">
+            {% if pagination.has_prev %}
+            <a href="{{ url_for('dashboard.call_log', page=pagination.prev_num, **filters) }}"
+               class="relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50">
+                Previous
+            </a>
+            {% endif %}
+            {% if pagination.has_next %}
+            <a href="{{ url_for('dashboard.call_log', page=pagination.next_num, **filters) }}"
+               class="ml-3 relative inline-flex items-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50">
+                Next
+            </a>
+            {% endif %}
+        </div>
+        <div class="hidden sm:flex-1 sm:flex sm:items-center sm:justify-between">
+            <div>
+                <p class="text-sm text-gray-700">
+                    Showing
+                    <span class="font-medium">{{ (pagination.page - 1) * pagination.per_page + 1 }}</span>
+                    to
+                    <span class="font-medium">{{ min(pagination.page * pagination.per_page, pagination.total) }}</span>
+                    of
+                    <span class="font-medium">{{ pagination.total }}</span>
+                    results
+                </p>
+            </div>
+            <div>
+                <nav class="relative z-0 inline-flex rounded-md shadow-sm -space-x-px">
+                    {% if pagination.has_prev %}
+                    <a href="{{ url_for('dashboard.call_log', page=pagination.prev_num, **filters) }}"
+                       class="relative inline-flex items-center px-2 py-2 rounded-l-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50">
+                        <span class="sr-only">Previous</span>
+                        &larr;
+                    </a>
+                    {% endif %}
+
+                    {% for p in pagination.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+                        {% if p %}
+                            {% if p == pagination.page %}
+                            <span class="relative inline-flex items-center px-4 py-2 border border-goeco-500 bg-goeco-50 text-sm font-medium text-goeco-600">
+                                {{ p }}
+                            </span>
+                            {% else %}
+                            <a href="{{ url_for('dashboard.call_log', page=p, **filters) }}"
+                               class="relative inline-flex items-center px-4 py-2 border border-gray-300 bg-white text-sm font-medium text-gray-700 hover:bg-gray-50">
+                                {{ p }}
+                            </a>
+                            {% endif %}
+                        {% else %}
+                            <span class="relative inline-flex items-center px-4 py-2 border border-gray-300 bg-white text-sm font-medium text-gray-700">
+                                ...
+                            </span>
+                        {% endif %}
+                    {% endfor %}
+
+                    {% if pagination.has_next %}
+                    <a href="{{ url_for('dashboard.call_log', page=pagination.next_num, **filters) }}"
+                       class="relative inline-flex items-center px-2 py-2 rounded-r-md border border-gray-300 bg-white text-sm font-medium text-gray-500 hover:bg-gray-50">
+                        <span class="sr-only">Next</span>
+                        &rarr;
+                    </a>
+                    {% endif %}
+                </nav>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Toast notification -->
+<div id="toast" class="fixed bottom-4 right-4 bg-gray-900 text-white px-4 py-2 rounded-lg shadow-lg transform translate-y-full opacity-0 transition-all duration-300">
+    <span id="toastMessage"></span>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// Initialize date pickers
+document.addEventListener('DOMContentLoaded', function() {
+    flatpickr('.datepicker', {
+        dateFormat: 'Y-m-d',
+        allowInput: true
+    });
+});
+
+// Sort table function
+function sortTable(column) {
+    const currentSort = '{{ filters.sort }}';
+    const currentOrder = '{{ filters.order }}';
+    let newOrder = 'desc';
+
+    if (column === currentSort) {
+        newOrder = currentOrder === 'desc' ? 'asc' : 'desc';
+    }
+
+    const url = new URL(window.location.href);
+    url.searchParams.set('sort', column);
+    url.searchParams.set('order', newOrder);
+    window.location.href = url.toString();
+}
+
+// Copy to clipboard
+function copyToClipboard(text) {
+    navigator.clipboard.writeText(text).then(function() {
+        showToast('Copied to clipboard');
+    });
+}
+
+// Show toast notification
+function showToast(message) {
+    const toast = document.getElementById('toast');
+    const toastMessage = document.getElementById('toastMessage');
+    toastMessage.textContent = message;
+    toast.classList.remove('translate-y-full', 'opacity-0');
+
+    setTimeout(function() {
+        toast.classList.add('translate-y-full', 'opacity-0');
+    }, 2000);
+}
+
+// Export to Google Sheets
+function exportToSheets() {
+    const filters = {
+        division: '{{ filters.division }}',
+        date_from: '{{ filters.date_from }}',
+        date_to: '{{ filters.date_to }}'
+    };
+
+    showToast('Exporting to Google Sheets...');
+
+    fetch('{{ url_for("dashboard.export_sheets") }}', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(filters)
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            showToast('Export successful!');
+            window.open(data.url, '_blank');
+        } else {
+            showToast('Export failed: ' + (data.error || 'Unknown error'));
+        }
+    })
+    .catch(error => {
+        showToast('Export failed: ' + error.message);
+    });
+}
+
+// Auto-refresh
+let refreshInterval;
+document.getElementById('autoRefresh').addEventListener('change', function() {
+    if (this.checked) {
+        refreshInterval = setInterval(function() {
+            window.location.reload();
+        }, 30000);
+        showToast('Auto-refresh enabled (30s)');
+    } else {
+        clearInterval(refreshInterval);
+        showToast('Auto-refresh disabled');
+    }
+});
+</script>
+{% endblock %}

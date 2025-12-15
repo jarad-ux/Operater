@@ -1,30 +1,48 @@
-# Retell AI Webhook Server for Go Eco Climate Control
+# Retell AI Webhook Server + Dashboard for Go Eco Climate Control
 
-A production-ready Python Flask webhook server that receives Retell AI call completion webhooks and handles notifications for Go Eco Climate Control's HVAC services across Nevada, Maryland, and Georgia.
+A production-ready Python Flask application that receives Retell AI call webhooks, stores call data, sends notifications, and provides a web dashboard for Go Eco Climate Control's HVAC services.
 
 ## Features
 
-- **Email Notifications**: Sends detailed call reports for every completed call via Resend
-- **SMS Escalation Alerts**: Sends urgent SMS via Twilio when calls have negative sentiment or require escalation
-- **Professional Formatting**: Beautiful HTML emails with full call transcripts
-- **Background Processing**: Non-blocking webhook responses for optimal performance
-- **Comprehensive Logging**: Detailed logs with sensitive data masking
+- **Webhook Receiver**: Receives call completion data from Retell AI
+- **SQLite Database**: Stores all call data for history and analysis
+- **Email Notifications**: Sends detailed call reports via Resend for every call
+- **SMS Escalation Alerts**: Sends urgent SMS via Twilio for negative sentiment or escalations
+- **Web Dashboard**: View call history, statistics, and full transcripts
+- **Call Log Table**: Filterable, sortable table matching Retell's format
+- **Export Options**: CSV download and Google Sheets export
 
 ## Project Structure
 
 ```
 retell-webhook-server/
-├── app.py                 # Main Flask application
-├── config.py              # Configuration and environment variables
+├── app.py                      # Main Flask application
+├── config.py                   # Configuration and environment variables
+├── models/
+│   ├── __init__.py
+│   └── call_log.py             # SQLAlchemy model for call logs
 ├── services/
 │   ├── __init__.py
-│   ├── email_service.py   # Resend email handling
-│   ├── sms_service.py     # Twilio SMS handling
-│   └── formatter.py       # Format call data for email/SMS
+│   ├── email_service.py        # Resend email handling
+│   ├── sms_service.py          # Twilio SMS handling
+│   ├── sheets_service.py       # Google Sheets export
+│   └── formatter.py            # Format call data for notifications
+├── routes/
+│   ├── __init__.py
+│   ├── webhook.py              # Webhook endpoints
+│   └── dashboard.py            # Dashboard routes
+├── templates/
+│   ├── base.html               # Base template with navigation
+│   ├── dashboard.html          # Overview with statistics
+│   ├── call_log.html           # Call log table view
+│   └── call_detail.html        # Individual call detail view
+├── static/
+│   ├── css/style.css           # Custom styles
+│   └── js/app.js               # Frontend JavaScript
 ├── utils/
 │   ├── __init__.py
-│   ├── logger.py          # Logging configuration
-│   └── validators.py      # Webhook payload validation
+│   ├── logger.py               # Logging configuration
+│   └── validators.py           # Payload validation
 ├── requirements.txt
 ├── .replit
 ├── replit.nix
@@ -37,9 +55,15 @@ retell-webhook-server/
 
 | Endpoint | Method | Description |
 |----------|--------|-------------|
-| `/` | GET | Landing page with server status |
-| `/health` | GET | Health check for monitoring |
-| `/webhook/retell` | POST | Main webhook receiver for Retell AI |
+| `/` | GET | Redirect to dashboard |
+| `/dashboard` | GET | Overview with statistics |
+| `/calls` | GET | Call log table with filtering |
+| `/calls/<call_id>` | GET | Individual call detail |
+| `/webhook/retell` | POST | Main webhook receiver |
+| `/health` | GET | Health check endpoint |
+| `/api/calls` | GET | JSON API for call data |
+| `/api/export/csv` | GET | Download calls as CSV |
+| `/api/export/sheets` | POST | Export to Google Sheets |
 | `/test/email` | POST | Test email configuration |
 | `/test/sms` | POST | Test SMS configuration |
 
@@ -55,28 +79,46 @@ retell-webhook-server/
 
 In Replit, go to **Secrets** (lock icon in sidebar) and add:
 
-| Secret Name | Description | Where to Get |
-|-------------|-------------|--------------|
-| `RESEND_API_KEY` | Resend API key for emails | [resend.com/api-keys](https://resend.com/api-keys) |
-| `TWILIO_ACCOUNT_SID` | Twilio Account SID | [console.twilio.com](https://console.twilio.com) |
-| `TWILIO_AUTH_TOKEN` | Twilio Auth Token | Twilio Console |
-| `TWILIO_FROM_NUMBER` | Your Twilio phone number | Twilio Console (format: +1XXXXXXXXXX) |
+| Secret Name | Required | Description |
+|-------------|----------|-------------|
+| `SECRET_KEY` | Yes | Flask secret key for sessions |
+| `RESEND_API_KEY` | Yes | Resend API key for emails |
+| `TWILIO_ACCOUNT_SID` | Yes | Twilio Account SID |
+| `TWILIO_AUTH_TOKEN` | Yes | Twilio Auth Token |
+| `TWILIO_FROM_NUMBER` | Yes | Your Twilio phone number |
+| `APP_URL` | Recommended | Your Replit app URL |
+| `GOOGLE_SHEETS_CREDENTIALS` | Optional | Google service account JSON |
 
-Optional:
-| `RESEND_FROM_EMAIL` | Custom from email address | Must be verified in Resend |
-| `LOG_LEVEL` | Logging level (DEBUG/INFO/WARNING/ERROR) | Default: INFO |
+### 3. Get API Keys
 
-### 3. Deploy
+**Resend (Email)**
+1. Sign up at [resend.com](https://resend.com)
+2. Go to API Keys and create a new key
+3. Add a verified domain for sending
+
+**Twilio (SMS)**
+1. Sign up at [twilio.com](https://www.twilio.com)
+2. Get Account SID and Auth Token from Console
+3. Get or buy a phone number
+
+**Google Sheets (Optional)**
+1. Go to [Google Cloud Console](https://console.cloud.google.com)
+2. Create a new project or select existing
+3. Enable Google Sheets API and Google Drive API
+4. Create a Service Account
+5. Download JSON key and paste as `GOOGLE_SHEETS_CREDENTIALS`
+
+### 4. Deploy
 
 1. Click **Run** to start the server
 2. Replit will provide a URL like `https://your-project.username.repl.co`
-3. For production, click **Deploy** to get a stable deployment URL
+3. For production, click **Deploy** for a stable URL
 
-### 4. Configure Retell AI
+### 5. Configure Retell AI
 
 1. Go to your Retell AI dashboard
-2. Navigate to your agent settings
-3. Set the webhook URL to: `https://your-replit-url/webhook/retell`
+2. Navigate to agent settings
+3. Set webhook URL to: `https://your-replit-url/webhook/retell`
 4. Save and test with a call
 
 ## Notification Recipients
@@ -99,21 +141,48 @@ SMS alerts are sent when ANY of these conditions are true:
 - `user_sentiment` = "Negative"
 - `escalation_required` = true
 
+## Dashboard Features
+
+### Call Log Table
+The call log displays all calls with columns matching Retell's format:
+- Time, Duration, Channel Type, Cost
+- Session ID, End Reason, Status
+- User Sentiment, From, To, Direction
+- Session Outcome, Latency
+- Division, Action Items, Escalation Required
+- Caller Sentiment, Agent ID, Agent Name
+
+### Filtering
+- Date range picker
+- Division dropdown
+- Sentiment filters (user and caller)
+- Outcome filter
+- Escalation filter
+- Search by phone number or call ID
+
+### Export
+- **CSV Download**: Instant download of filtered calls
+- **Google Sheets**: Creates new spreadsheet with formatted data
+
 ## Testing
 
-### Test with curl
-
+### Health Check
 ```bash
-# Health check
 curl https://your-app.replit.app/health
+```
 
-# Test email (POST)
+### Test Email
+```bash
 curl -X POST https://your-app.replit.app/test/email
+```
 
-# Test SMS (POST)
+### Test SMS
+```bash
 curl -X POST https://your-app.replit.app/test/sms
+```
 
-# Test webhook with sample payload
+### Test Webhook
+```bash
 curl -X POST https://your-app.replit.app/webhook/retell \
   -H "Content-Type: application/json" \
   -d '{
@@ -149,10 +218,7 @@ curl -X POST https://your-app.replit.app/webhook/retell \
   }'
 ```
 
-### Test Escalation SMS
-
-To trigger an SMS alert, use this payload with negative sentiment:
-
+### Test Escalation (triggers SMS)
 ```bash
 curl -X POST https://your-app.replit.app/webhook/retell \
   -H "Content-Type: application/json" \
@@ -166,7 +232,7 @@ curl -X POST https://your-app.replit.app/webhook/retell \
       "direction": "inbound",
       "call_status": "ended",
       "start_timestamp": 1733999520000,
-      "end_timestamp": 1733999713000,
+      "end_timestamp": 1733999580000,
       "duration_ms": 60000,
       "cost": 0.50,
       "transcript": "agent: Thank you for calling.\nuser: This is unacceptable!",
@@ -174,7 +240,7 @@ curl -X POST https://your-app.replit.app/webhook/retell \
       "call_analysis": {
         "call_successful": false,
         "user_sentiment": "Negative",
-        "call_summary": "Frustrated customer, needs immediate attention.",
+        "call_summary": "Frustrated customer needs immediate attention.",
         "custom_analysis_data": {
           "division": "Georgia",
           "escalation_required": true,
@@ -191,53 +257,33 @@ curl -X POST https://your-app.replit.app/webhook/retell \
 
 ## Troubleshooting
 
-### Emails not sending
-1. Check `RESEND_API_KEY` is set correctly
+### Database Issues
+- Database is created automatically on first run
+- Located at `calls.db` in project root
+- Delete `calls.db` to reset (lose all data)
+
+### Emails Not Sending
+1. Check `RESEND_API_KEY` is correct
 2. Verify your Resend domain is configured
-3. Check Replit logs for error messages
+3. Check Replit logs for errors
 4. Test with `/test/email` endpoint
 
-### SMS not sending
-1. Verify all Twilio credentials are correct
+### SMS Not Sending
+1. Verify all Twilio credentials
 2. Check `TWILIO_FROM_NUMBER` format (+1XXXXXXXXXX)
 3. Verify recipient numbers are valid
 4. Check Twilio console for message logs
-5. Test with `/test/sms` endpoint
 
-### Webhook not receiving data
+### Webhook Not Receiving
 1. Verify Retell webhook URL is correct
-2. Check Retell dashboard for webhook delivery status
+2. Check Retell dashboard for delivery status
 3. Ensure server is deployed and accessible
-4. Check Replit logs for incoming requests
+4. Check `/health` endpoint
 
-### Server errors
-1. Check Replit logs for stack traces
-2. Verify all environment variables are set
-3. Test health endpoint: `/health`
-
-## Email Preview
-
-Emails include:
-- Call details (ID, duration, cost, phone numbers)
-- Analysis results (sentiment, success status)
-- Division and escalation status
-- Action items highlighted
-- Full transcript with timestamps
-
-## SMS Format
-
-```
-GO ECO ESCALATION
-
-Division: Georgia
-Caller: +14048842632
-Sentiment: FRUSTRATED
-Escalation: YES
-
-Issue: Customer heating not working, needs urgent...
-
-Call ID: call_4238f...
-```
+### Google Sheets Export Failing
+1. Verify service account JSON is valid
+2. Ensure Sheets API and Drive API are enabled
+3. Check service account has correct permissions
 
 ## Development
 
@@ -258,6 +304,19 @@ cp .env.example .env
 # Run server
 python app.py
 ```
+
+## Database Schema
+
+The `call_logs` table stores:
+- Call identification (call_id, agent_id)
+- Phone numbers (from_number, to_number)
+- Timing (start_timestamp, end_timestamp, duration)
+- Status (call_status, end_reason, session_outcome)
+- Cost and performance metrics
+- Analysis (call_successful, user_sentiment, call_summary)
+- Custom analysis (division, escalation_required, caller_sentiment, action_items)
+- Full transcript
+- Notification status (email_sent, sms_sent)
 
 ## License
 
